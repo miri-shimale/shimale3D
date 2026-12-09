@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 248 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 249 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -413,6 +413,8 @@
       <button class="btn" id="tech">📐 שרטוט פלטה טכני (PDF)</button>
       <button class="btn" id="stl">⬇ יצוא מודל תלת-מימד (STL)</button>
       <button class="btn" id="obj">⬇ יצוא מודל (OBJ · לסקצ'אפ)</button>
+      <button class="btn" id="dxf2d">📐 CAD דו-מימד לאדריכלים (DXF · אינץ')</button>
+      <button class="btn" id="dxf3d">🧊 CAD תלת-מימד (DXF · AutoCAD / Revit)</button>
       <div style="height:8px;"></div>
       <button class="btn primary" id="saveDesign">💾 שמור עיצוב לקובץ</button>
       <label class="btn" style="cursor:pointer;text-align:center;">📂 טען עיצוב מקובץ
@@ -1837,6 +1839,138 @@ function exportOBJ(){
   tris.forEach(t=>{t.forEach(p=>s+=`v ${p[0]} ${p[1]} ${p[2]}\n`);s+=`f ${idx} ${idx+1} ${idx+2}\n`;idx+=3;});
   download(tag()+".obj",s);
 }
+/* ================= CAD EXPORT · DXF (AutoCAD R12, inches) ================= */
+// 2D: plan + front + side elevations (hidden lines removed) with dimensions and a title block.
+// 3D: the exact model as 3DFACEs. Both: inches, Z-up, origin = canopy center at the ceiling.
+const CAD_K=1/2.54;   // scene units are cm -> inches
+function _cadAscii(s){ return String(s==null?"":s).replace(/[·•]/g,"|").replace(/[″”“]/g,'"').replace(/[^\x20-\x7E]/g,"").replace(/\s+/g," ").trim(); }
+function _cadIn(v){ return (Math.round(v*100)/100).toFixed(2)+'"'; }
+function _cadCollect(){
+  fixtures.updateMatrixWorld(true);
+  const units=[], can=new THREE.Box3();
+  fixtures.children.forEach(o=>{
+    if(o.userData&&o.userData.isCanopy){ can.expandByObject(o); return; }
+    if(!o.userData||!o.userData.pickable) return;
+    const b=new THREE.Box3();
+    o.traverse(m=>{ if(m.isMesh&&m.userData.export){ if(!m.geometry.boundingBox)m.geometry.computeBoundingBox(); b.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
+    if(b.isEmpty()) return;
+    units.push({b, top:o.position.clone(), ap:attachPoint(o.position.x,o.position.z)});
+  });
+  return {units, can};
+}
+function _Dxf(){
+  const e=[]; const f=v=>String(Math.round(v*10000)/10000);
+  const d={
+    line(a,b,ly){ e.push("0","LINE","8",ly,"10",f(a[0]),"20",f(a[1]),"30",f(a[2]||0),"11",f(b[0]),"21",f(b[1]),"31",f(b[2]||0)); },
+    circle(c,r,ly){ e.push("0","CIRCLE","8",ly,"10",f(c[0]),"20",f(c[1]),"30","0","40",f(r)); },
+    text(p,h,t,ly,al){ e.push("0","TEXT","8",ly||"TEXT","10",f(p[0]),"20",f(p[1]),"30","0","40",f(h),"1",_cadAscii(t)); if(al) e.push("72",String(al),"11",f(p[0]),"21",f(p[1]),"31","0"); },
+    face(q,ly){ const p=[q[0],q[1],q[2],q[3]||q[2]]; e.push("0","3DFACE","8",ly); p.forEach((v,k)=>e.push("1"+k,f(v[0]),"2"+k,f(v[1]),"3"+k,f(v[2]))); },
+    rect(x0,y0,x1,y1,ly){ d.line([x0,y0],[x1,y0],ly); d.line([x1,y0],[x1,y1],ly); d.line([x1,y1],[x0,y1],ly); d.line([x0,y1],[x0,y0],ly); },
+    count(){ return e.length; },
+    out(iso){
+      const L={CANOPY:2,BODY:7,CABLE:8,DIMENSIONS:1,TEXT:7,CENTERLINE:5,MODEL_3D:7};
+      const t=["0","SECTION","2","HEADER","9","$ACADVER","1","AC1009","9","$INSBASE","10","0.0","20","0.0","30","0.0","0","ENDSEC",
+               "0","SECTION","2","TABLES","0","TABLE","2","LAYER","70",String(Object.keys(L).length)];
+      for(const k in L) t.push("0","LAYER","2",k,"70","0","62",String(L[k]),"6","CONTINUOUS");
+      t.push("0","ENDTAB");
+      if(iso) t.push("0","TABLE","2","VPORT","70","1","0","VPORT","2","*ACTIVE","70","0","10","0.0","20","0.0","11","1.0","21","1.0",
+        "12","0.0","22","0.0","13","0.0","23","0.0","14","1.0","24","1.0","15","1.0","25","1.0","16","1.0","26","-1.0","36","0.8",
+        "17",f(iso[0]),"27",f(iso[1]),"37",f(iso[2]),"40",f(iso[3]),"41","1.6","42","50.0","43","0.0","44","0.0","50","0.0","51","0.0",
+        "71","0","72","100","73","1","74","1","75","0","76","0","77","0","78","0","0","ENDTAB");
+      t.push("0","ENDSEC","0","SECTION","2","ENTITIES");
+      return t.concat(e,["0","ENDSEC","0","EOF"]).join("\r\n")+"\r\n";
+    }
+  };
+  return d;
+}
+function _cadClip(a,b,occ){   // visible parts of an axis-aligned segment behind the rectangles in occ
+  const vert=Math.abs(a[0]-b[0])<1e-9, k=vert?1:0, fx=a[1-k];
+  let pc=[[Math.min(a[k],b[k]),Math.max(a[k],b[k])]];
+  for(const r of occ){
+    const rlo=vert?r[1]:r[0], rhi=vert?r[3]:r[2], flo=vert?r[0]:r[1], fhi=vert?r[2]:r[3];
+    if(!(flo+1e-6<fx && fx<fhi-1e-6)) continue;
+    const n=[]; for(const [p0,p1] of pc){ if(rhi<=p0||rlo>=p1){n.push([p0,p1]);continue;} if(p0<rlo)n.push([p0,rlo]); if(rhi<p1)n.push([rhi,p1]); }
+    pc=n; if(!pc.length) break;
+  }
+  return pc.filter(p=>p[1]-p[0]>1e-4).map(p=>vert?[[fx,p[0]],[fx,p[1]]]:[[p[0],fx],[p[1],fx]]);
+}
+function _cadView(d,ox,items,canR){   // items: {depth (smaller = nearer), r:[u0,v0,u1,v1], cab:[u,vTop,vAttach]}
+  items.sort((a,b)=>a.depth-b.depth); const occ=[];
+  for(const it of items){
+    const [x0,y0,x1,y1]=it.r;
+    [[[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]].forEach(([a,b])=>
+      _cadClip(a,b,occ).forEach(([p,q])=>d.line([p[0]+ox,p[1]],[q[0]+ox,q[1]],"BODY")));
+    const [u,vt,va]=it.cab;
+    if(va>vt+1e-4) _cadClip([u,vt],[u,va],occ).forEach(([p,q])=>d.line([p[0]+ox,p[1]],[q[0]+ox,q[1]],"CABLE"));
+    occ.push(it.r);
+  }
+  if(canR) d.rect(canR[0]+ox,canR[1],canR[2]+ox,canR[3],"CANOPY");
+}
+function _cadDimH(d,x0,x1,y,txt,th){
+  d.line([x0,y],[x1,y],"DIMENSIONS");
+  [x0,x1].forEach(x=>{ d.line([x,y-th*.6],[x,y+th*.6],"DIMENSIONS"); d.line([x-th*.4,y-th*.4],[x+th*.4,y+th*.4],"DIMENSIONS"); });
+  d.text([(x0+x1)/2,y-th*1.9],th,txt,"DIMENSIONS",1);
+}
+function _cadDimV(d,x,y0,y1,txt,th,left){
+  d.line([x,y0],[x,y1],"DIMENSIONS");
+  [y0,y1].forEach(y=>{ d.line([x-th*.6,y],[x+th*.6,y],"DIMENSIONS"); d.line([x-th*.4,y-th*.4],[x+th*.4,y+th*.4],"DIMENSIONS"); });
+  d.text([left?x-th:x+th,(y0+y1)/2],th,txt,"DIMENSIONS",left?2:0);
+}
+function buildDXF2D(){
+  const {units,can}=_cadCollect(); if(!units.length) return null;
+  const K=CAD_K, yC=can.isEmpty()?0:can.max.y;
+  const U=units.map(o=>({x0:o.b.min.x*K,x1:o.b.max.x*K,z0:o.b.min.z*K,z1:o.b.max.z*K,y0:(o.b.min.y-yC)*K,y1:(o.b.max.y-yC)*K,
+                          tx:o.top.x*K,tz:o.top.z*K,ty:(o.top.y-yC)*K,ay:(o.ap.y-yC)*K}));
+  const C=can.isEmpty()?null:{x0:can.min.x*K,x1:can.max.x*K,z0:can.min.z*K,z1:can.max.z*K,y0:(can.min.y-yC)*K};
+  const mn=g=>Math.min(...U.map(g)), mx=g=>Math.max(...U.map(g));
+  const bx0=mn(u=>u.x0),bx1=mx(u=>u.x1),bz0=mn(u=>u.z0),bz1=mx(u=>u.z1),bot=mn(u=>u.y0),hiTop=mx(u=>u.y1);
+  const ax0=C?Math.min(bx0,C.x0):bx0, ax1=C?Math.max(bx1,C.x1):bx1, az0=C?Math.min(bz0,C.z0):bz0, az1=C?Math.max(bz1,C.z1):bz1;
+  const W=ax1-ax0, Dp=az1-az0, H=-bot, E=Math.max(W,Dp,H*0.5,10), th=Math.max(0.4,E/45), gap=E*0.45+th*14;
+  const d=_Dxf();
+  // PLAN (from above): X = x, Y = -z
+  if(C){ if(state.canopy==="circle") d.circle([(C.x0+C.x1)/2,-(C.z0+C.z1)/2],(C.x1-C.x0)/2,"CANOPY"); else d.rect(C.x0,-C.z1,C.x1,-C.z0,"CANOPY"); }
+  U.forEach(u=>d.rect(u.x0,-u.z1,u.x1,-u.z0,"BODY"));
+  d.line([ax0-th*2,0],[ax1+th*2,0],"CENTERLINE"); d.line([0,-az1-th*2],[0,-az0+th*2],"CENTERLINE");
+  _cadDimH(d,bx0,bx1,-az1-th*4,_cadIn(bx1-bx0)+" pendants",th);
+  if(C) _cadDimH(d,C.x0,C.x1,-az1-th*8,_cadIn(C.x1-C.x0)+" canopy",th);
+  _cadDimV(d,ax1+th*3,-bz1,-bz0,_cadIn(bz1-bz0),th);
+  d.text([(ax0+ax1)/2,-az0+th*4],th*1.5,"PLAN VIEW","TEXT",1);
+  // FRONT ELEVATION (viewer in front, +z): u = x
+  const ox1=ax1+gap-ax0;
+  _cadView(d,ox1,U.map(u=>({depth:-(u.z0+u.z1)/2, r:[u.x0,u.y0,u.x1,u.y1], cab:[u.tx,u.ty,u.ay]})), C?[C.x0,C.y0,C.x1,0]:null);
+  d.line([ax0+ox1-th*3,0],[ax1+ox1+th*3,0],"CENTERLINE");
+  _cadDimV(d,ax1+ox1+th*3,bot,0,"OAH "+_cadIn(H),th);
+  _cadDimV(d,ax0+ox1-th*3,bot,hiTop,_cadIn(hiTop-bot),th,true);
+  _cadDimH(d,bx0+ox1,bx1+ox1,bot-th*4,_cadIn(bx1-bx0),th);
+  d.text([(ax0+ax1)/2+ox1,th*3],th*1.5,"FRONT ELEVATION","TEXT",1);
+  // SIDE ELEVATION (viewer at right, +x): u = -z
+  const ox2=ox1+ax1+gap+az1;
+  _cadView(d,ox2,U.map(u=>({depth:-(u.x0+u.x1)/2, r:[-u.z1,u.y0,-u.z0,u.y1], cab:[-u.tz,u.ty,u.ay]})), C?[-C.z1,C.y0,-C.z0,0]:null);
+  d.line([-az1+ox2-th*3,0],[-az0+ox2+th*3,0],"CENTERLINE");
+  _cadDimH(d,-bz1+ox2,-bz0+ox2,bot-th*4,_cadIn(bz1-bz0),th);
+  d.text([(-az1-az0)/2+ox2,th*3],th*1.5,"SIDE ELEVATION","TEXT",1);
+  // TITLE BLOCK
+  const shape=state.canopy==="circle"?"ROUND "+_cadIn(C?C.x1-C.x0:0)+" DIA":(C?(state.canopy==="square"?"SQUARE ":"RECTANGULAR ")+_cadIn(C.x1-C.x0)+" x "+_cadIn(C.z1-C.z0):"");
+  const rows=[
+    [th*2,"SHIMAL'E PELEG  |  "+_cadAscii(state.modelName).toUpperCase()+"  |  "+U.length+" PENDANTS"],
+    [th,"UNITS: INCHES  |  SCALE 1:1  |  INSERTION POINT (0,0): CANOPY CENTER AT CEILING"],
+    [th,"OVERALL "+_cadIn(W)+" W x "+_cadIn(Dp)+" D  |  OAH "+_cadIn(H)+" (ceiling to lowest pendant)  |  CLUSTER HEIGHT "+_cadIn(hiTop-bot)],
+    C?[th,"CANOPY: "+shape+"  |  FINISH: "+_cadAscii(state.finishName)]:null,
+    [th,"LAMPS: "+U.length+" x "+_cadAscii(state.bulb)],
+    [th*0.8,"Handmade to order - length, quantity and glass color can be specified.  shimalepeleg.com  |  "+new Date().toISOString().slice(0,10)]
+  ].filter(Boolean);
+  let yy=bot-th*12; rows.forEach(([h,t])=>{ d.text([ax0,yy],h,t); yy-=h*2.2; });
+  return d.out();
+}
+function buildDXF3D(){
+  const {can}=_cadCollect(); const K=CAD_K, yC=can.isEmpty()?0:can.max.y;
+  const tris=collectTris(); if(!tris.length) return null;
+  const d=_Dxf(); let zmin=0;
+  tris.forEach(t=>{ const q=t.map(p=>[p[0]*K,-p[2]*K,(p[1]-yC)*K]); q.forEach(v=>{ if(v[2]<zmin) zmin=v[2]; }); d.face(q,"MODEL_3D"); });
+  return d.out([0,0,zmin/2,-zmin*1.3]);
+}
+function exportDXF2D(){ const s=buildDXF2D(); if(!s){ alert("אין פנדנטים לייצוא"); return; } download(tag()+"_CAD_2D.dxf",s,"application/dxf"); }
+function exportDXF3D(){ const s=buildDXF3D(); if(!s){ alert("אין מודל לייצוא"); return; } download(tag()+"_CAD_3D.dxf",s,"application/dxf"); }
 // draw the customer spec panel onto a 2D context of size W×H
 // English spec for the customer image
 function fmtEn(cm){ return state.unit==="cm" ? (Math.round(cm*10)/10)+" cm" : (Math.round(cm/2.54*10)/10)+'″'; }
@@ -2872,6 +3006,8 @@ document.getElementById("colorMap").onclick=exportColorMap;
 document.getElementById("mp4").onclick=recordMP4;
 document.getElementById("stl").onclick=exportSTL;
 document.getElementById("obj").onclick=exportOBJ;
+document.getElementById("dxf2d").onclick=exportDXF2D;
+document.getElementById("dxf3d").onclick=exportDXF3D;
 // ---- quote description for HubSpot (all the fields, ready to paste) ----
 function buildQuoteDescription(){
   const plate=(function(){ if(state.canopy==="circle")return "Round ⌀"+fmtEn(state.canopyW);
