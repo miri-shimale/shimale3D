@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 250 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 251 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -901,6 +901,14 @@ function buildFixture(height, glowColor, glowInt, glassHex, wOverride, bivVarian
     sp.position.set(0, -height*0.5, 0);           // hangs from the hinge at y=0
     sp.userData.pickTarget=true;
     g.add(sp);
+    // CAD/OBJ export proxy: the sprite is a photo with no geometry, so export an invisible solid of the same envelope
+    // (ellipsoid: width = body width, height = shell height, depth = SHELL_DEPTH_RATIO × width — PROVISIONAL until real depth is given)
+    const SHELL_DEPTH_RATIO=0.4;
+    const px=new THREE.Mesh(new THREE.SphereGeometry(0.5,32,20), new THREE.MeshBasicMaterial());
+    px.scale.set(CW, height, CW*SHELL_DEPTH_RATIO);
+    px.position.set(0, -height*0.5, 0);
+    px.visible=false; px.userData.export=true;
+    g.add(px);
   }else if(SH==="blob" && typeof SNOW_TEX!=="undefined" && SNOW_TEX.length){
     // Snow Flakes: real product photo as a camera-facing billboard, alternating between the variants
     const _vi=((typeof _glVar==="number"?_glVar:0)%SNOW_TEX.length+SNOW_TEX.length)%SNOW_TEX.length;
