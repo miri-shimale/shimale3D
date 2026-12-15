@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 254 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 255 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -3608,7 +3608,8 @@ function drawElevationBlock(bx,by,bw,bh,us,P){
   const remapTop=t=>t;   // v231: TRUE drops
   const _DA=actualDrops(), dMin=_DA.top, dMax=_DA.bot;
   const overall=Math.max(dMax||0,1), spanX=Math.max(xMax-xMin,1);
-  const padT=52,padB=46,padR=130,padL=26, dh=bh-padT-padB, dw=bw-padR-padL;
+  const LEG=us.length?150:0;   // v255: reserved strip at the bottom for the PENDANT SIZES legend (was drawn over the pendants)
+  const padT=52,padB=46+LEG,padR=130,padL=26, dh=bh-padT-padB, dw=bw-padR-padL;
   const sc=Math.min(dh/overall, dw/spanX);
   const cx=bx+padL+dw/2, topY=by+padT;
   const trueAng=state.ceilAngle||0, dirWord={0:"right",180:"left",90:"back",270:"front"}[state.ceilDir]||"";
@@ -3637,7 +3638,7 @@ function drawElevationBlock(bx,by,bw,bh,us,P){
     const sizes=Object.values(sm).sort((a,b)=>a.h-b.h);
     const dHmax=Math.max.apply(null,sizes.map(s=>s.h)), dWmax=Math.max.apply(null,sizes.map(s=>s.w));
     const det=Math.min(34/Math.max(dWmax,1), 66/Math.max(dHmax,1));   // shared scale → relative heights read true
-    const dX=bx+40, dY=by+Math.round(bh*0.27), colW=108;
+    const dX=bx+40, dY=by+bh-LEG+28, colW=108;   // below the elevation, never over it
     g+=`<text x="${dX-14}" y="${dY-18}" font-size="12" letter-spacing="1" fill="#666">PENDANT SIZES</text>`;
     let ox=dX;
     sizes.forEach(s=>{ const dw2=Math.max(5,s.w*det), dh2=Math.max(10,s.h*det), cxs=ox+22;
@@ -3734,7 +3735,7 @@ function notesLines(){
   return [
     "• All dimensions center to center.",
     "• All edges & holes deburred.",
-    (state.unit==="cm" ? "• Canopy thickness: 3 cm [1.18\"]; softened edges, corner radius 6 mm (square/rect)." : "• Canopy thickness: 1.18\" [30mm]; softened edges, corner radius 0.24\" [6mm] (square/rect)."),
+    (state.unit==="cm" ? "• Canopy: 3 cm [1.18\"] thick, softened edges, 6 mm corners." : "• Canopy: 1.18\" [30 mm] thick, softened edges, 0.24\" corners."),
     "• Finish: "+state.finishName+".",
     "• Professional electrician required.",
   ];
