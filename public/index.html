@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 253 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 254 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -957,6 +957,25 @@ function buildFixture(height, glowColor, glowInt, glassHex, wOverride, bivVarian
     const body=new THREE.Mesh(crossGeom(SH,CW,CD,height,0),bmat);
     body.position.y=-height/2; body.userData.export=true;
     g.add(body);
+    if(state.model==="gleams" || (state.model==="mix" && TOP==="none")){
+      // Gleams (small): export the real construction instead of a solid block — hollow tile of 3 mm glass:
+      // two wide plates + two narrow sides recessed between them, metal screw heads near the top (front + side). Screen look unchanged.
+      body.userData.export=false;
+      const wideZ = CD>=CW, Wd=Math.max(CW,CD), Nd=Math.min(CW,CD), t=0.3, inset=0.25, H=height;
+      const inv=new THREE.MeshBasicMaterial();
+      const box=(w,h,d,x,y,z,mat)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||inv); m.position.set(x,y,z);
+        if(!mat) m.visible=false; m.userData.export=true; g.add(m); return m; };
+      // place in "wide along Z" frame: a = across narrow (x or z), b = across wide
+      const P=(a,b)=> wideZ ? [a,b] : [b,a];
+      const S=(sa,sb)=> wideZ ? [sa,sb] : [sb,sa];
+      [-1,1].forEach(sg=>{ const [x,z]=P(sg*(Nd/2-t/2),0), [w,d]=S(t,Wd); box(w,H,d,x,-H/2,z); });                    // wide plates
+      [-1,1].forEach(sg=>{ const [x,z]=P(0,sg*(Wd/2-inset-t/2)), [w,d]=S(Nd-2*t,t); box(w,H*0.98,d,x,-H/2,z); });      // narrow sides
+      const sr=0.22, sl=0.25, sy=-Math.min(1.2,H*0.1);
+      const scr=(x,z,axisZ)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(sr,sr,sl,12),inv); m.visible=false;
+        if(axisZ) m.rotation.x=Math.PI/2; else m.rotation.z=Math.PI/2; m.position.set(x,sy,z); m.userData.export=true; g.add(m); };
+      { const [x,z]=P(Nd/2+sl/2,0); scr(x,z,!wideZ); }                          // screw on the wide face
+      { const [x,z]=P(0,Wd/2-inset+sl/2); scr(x,z,wideZ); }                     // screw on the narrow side
+    }
   }
 
   // metal fittings share the hardware finish (skipped for the photo-based bodies: shell + Snow Flakes blob)
