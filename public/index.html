@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 251 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 252 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -901,12 +901,9 @@ function buildFixture(height, glowColor, glowInt, glassHex, wOverride, bivVarian
     sp.position.set(0, -height*0.5, 0);           // hangs from the hinge at y=0
     sp.userData.pickTarget=true;
     g.add(sp);
-    // CAD/OBJ export proxy: the sprite is a photo with no geometry, so export an invisible solid of the same envelope
-    // (ellipsoid: width = body width, height = shell height, depth = SHELL_DEPTH_RATIO × width — PROVISIONAL until real depth is given)
-    const SHELL_DEPTH_RATIO=0.4;
-    const px=new THREE.Mesh(new THREE.SphereGeometry(0.5,32,20), new THREE.MeshBasicMaterial());
-    px.scale.set(CW, height, CW*SHELL_DEPTH_RATIO);
-    px.position.set(0, -height*0.5, 0);
+    // CAD/OBJ export solid: the sprite is a photo with no geometry, so export an invisible model of the real piece —
+    // two thin cupped glass petals hinged at the top and splayed apart (per the Bivalvia spec drawing), scaled to w × h
+    const px=new THREE.Mesh(bivalviaGeom(CW, height), new THREE.MeshBasicMaterial());
     px.visible=false; px.userData.export=true;
     g.add(px);
   }else if(SH==="blob" && typeof SNOW_TEX!=="undefined" && SNOW_TEX.length){
@@ -1002,6 +999,35 @@ function buildFixture(height, glowColor, glowInt, glassHex, wOverride, bivVarian
   return g;
 }
 
+
+/* Bivalvia export geometry: two round, cupped glass shells (3 mm) hinged at the top (y=0), opening into an inverted V in X
+   (front view = V, side view = round shell) — fitted to width W (V opening) × height H; shell width follows H */
+function bivalviaGeom(W,H){
+  const NU=16, NV=28, ALPHA=22*Math.PI/180, R=0.88, CUP=0.13, TH=0.3;    // R = shell width/length, CUP = bulge/length
+  const prof=v=>Math.pow(Math.sin(Math.PI*v),0.5)*Math.pow(0.3+0.7*v,0.35);  // round shell, a bit narrower at the hinge
+  let pm=0; for(let i=0;i<=200;i++) pm=Math.max(pm,prof(i/200));
+  const pos=[], idx=[];
+  const shell=(sg)=>{
+    const base=pos.length/3, c=Math.cos(sg*ALPHA), sn=Math.sin(sg*ALPHA);
+    for(let side=0;side<2;side++) for(let j=0;j<=NV;j++){ const v=j/NV, hw=R/2*prof(v)/pm;
+      for(let i=0;i<=NU;i++){ const u=-1+2*i/NU;
+        const xl=sg*(CUP*(1-u*u)*Math.pow(Math.sin(Math.PI*v),0.6)) - sg*side*(TH/H);   // convex outward, thickness inward
+        const yl=-v, z=u*hw;
+        pos.push(xl*c - yl*sn, xl*sn + yl*c, z); } }
+    const id=(k,j,i)=>base + k*(NV+1)*(NU+1) + j*(NU+1) + i;
+    for(let j=0;j<NV;j++){ for(let i=0;i<NU;i++){
+      idx.push(id(0,j,i),id(0,j+1,i),id(0,j,i+1), id(0,j,i+1),id(0,j+1,i),id(0,j+1,i+1));
+      idx.push(id(1,j,i),id(1,j,i+1),id(1,j+1,i), id(1,j,i+1),id(1,j+1,i+1),id(1,j+1,i)); }
+      [0,NU].forEach(i=>idx.push(id(0,j,i),id(1,j,i),id(0,j+1,i), id(0,j+1,i),id(1,j,i),id(1,j+1,i))); }
+  };
+  shell(+1); shell(-1);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos,3)); geo.setIndex(idx);
+  geo.computeBoundingBox(); const bb=geo.boundingBox;
+  const sx=W/(bb.max.x-bb.min.x), sy=H/(-bb.min.y);
+  geo.scale(sx,sy,sy);                       // V opening = W, height = H, shell proportions follow H
+  geo.computeVertexNormals(); return geo;
+}
 /* ================= LAYOUT ================= */
 // per-unit spec {h,w}: some models (e.g. Bivalvia) have a different body width per size
 function buildSpecs(rng){
