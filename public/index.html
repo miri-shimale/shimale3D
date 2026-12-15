@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 252 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 253 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -415,6 +415,7 @@
       <button class="btn" id="obj">⬇ יצוא מודל (OBJ · לסקצ'אפ)</button>
       <button class="btn" id="dxf2d">📐 CAD דו-מימד לאדריכלים (DXF · אינץ')</button>
       <button class="btn" id="dxf3d">🧊 CAD תלת-מימד (DXF · AutoCAD / Revit)</button>
+      <button class="btn primary" id="cadAll">📦 הורד את כל ארבעת קבצי ה-CAD (ZIP · STL + OBJ + DXF 2D + DXF 3D)</button>
       <div style="height:8px;"></div>
       <button class="btn primary" id="saveDesign">💾 שמור עיצוב לקובץ</button>
       <label class="btn" style="cursor:pointer;text-align:center;">📂 טען עיצוב מקובץ
@@ -1852,7 +1853,7 @@ function tag(){
   const nm=(state.designName||"").trim().replace(/[\/\\:*?"<>|]+/g,"").replace(/\s+/g,"_");   // filename-safe arrangement name
   return nm ? nm+"_"+base : base;
 }
-function exportSTL(){
+function buildSTL(){
   const tris=collectTris();let s="solid sunbeam\n";
   const n=[0,0,1];
   tris.forEach(t=>{
@@ -1866,13 +1867,15 @@ function exportSTL(){
     s+="endloop\nendfacet\n";
   });
   s+="endsolid sunbeam\n";
-  download(tag()+".stl",s);
+  return s;
 }
-function exportOBJ(){
+function buildOBJ(){
   const tris=collectTris();let s="# Sunbeam by Shimal'e Peleg\n# units: cm\n";let idx=1;
   tris.forEach(t=>{t.forEach(p=>s+=`v ${p[0]} ${p[1]} ${p[2]}\n`);s+=`f ${idx} ${idx+1} ${idx+2}\n`;idx+=3;});
-  download(tag()+".obj",s);
+  return s;
 }
+function exportSTL(){ download(tag()+".stl",buildSTL()); }
+function exportOBJ(){ download(tag()+".obj",buildOBJ()); }
 /* ================= CAD EXPORT · DXF (AutoCAD R12, inches) ================= */
 // 2D: plan + front + side elevations (hidden lines removed) with dimensions and a title block.
 // 3D: the exact model as 3DFACEs. Both: inches, Z-up, origin = canopy center at the ceiling.
@@ -2005,6 +2008,27 @@ function buildDXF3D(){
 }
 function exportDXF2D(){ const s=buildDXF2D(); if(!s){ alert("אין פנדנטים לייצוא"); return; } download(tag()+"_CAD_2D.dxf",s,"application/dxf"); }
 function exportDXF3D(){ const s=buildDXF3D(); if(!s){ alert("אין מודל לייצוא"); return; } download(tag()+"_CAD_3D.dxf",s,"application/dxf"); }
+/* all four CAD/model files in one ZIP (stored, no compression — no library needed) */
+function _crc32(u8){ let t=_crc32.t; if(!t){ t=_crc32.t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } }
+  let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=t[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function _zip(files){ const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+  const d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)), dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  files.forEach(f=>{ const nm=enc.encode(f.name), data=enc.encode(f.text), crc=_crc32(data);
+    const h=new DataView(new ArrayBuffer(30)); h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);
+    h.setUint16(10,dt,true); h.setUint16(12,dd,true); h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true); h.setUint16(26,nm.length,true); h.setUint16(28,0,true);
+    parts.push(h,nm,data);
+    const c=new DataView(new ArrayBuffer(46)); c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true); c.setUint16(10,0,true);
+    c.setUint16(12,dt,true); c.setUint16(14,dd,true); c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true); c.setUint16(28,nm.length,true); c.setUint32(42,off,true);
+    cen.push(c,nm); off+=30+nm.length+data.length; });
+  const csz=cen.reduce((a,b)=>a+b.byteLength,0), e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csz,true); e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:"application/zip"}); }
+function exportCADAll(){
+  const t=tag(), d2=buildDXF2D(), d3=buildDXF3D();
+  if(!d2||!d3){ alert("אין פנדנטים לייצוא"); return; }
+  const blob=_zip([{name:t+".stl",text:buildSTL()},{name:t+".obj",text:buildOBJ()},{name:t+"_CAD_2D.dxf",text:d2},{name:t+"_CAD_3D.dxf",text:d3}]);
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=t+"_CAD.zip"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
 // draw the customer spec panel onto a 2D context of size W×H
 // English spec for the customer image
 function fmtEn(cm){ return state.unit==="cm" ? (Math.round(cm*10)/10)+" cm" : (Math.round(cm/2.54*10)/10)+'″'; }
@@ -3042,6 +3066,7 @@ document.getElementById("stl").onclick=exportSTL;
 document.getElementById("obj").onclick=exportOBJ;
 document.getElementById("dxf2d").onclick=exportDXF2D;
 document.getElementById("dxf3d").onclick=exportDXF3D;
+document.getElementById("cadAll").onclick=exportCADAll;
 // ---- quote description for HubSpot (all the fields, ready to paste) ----
 function buildQuoteDescription(){
   const plate=(function(){ if(state.canopy==="circle")return "Round ⌀"+fmtEn(state.canopyW);
