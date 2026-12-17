@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 259 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 260 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -123,6 +123,7 @@
         <option value="everest">Everest — תריס מלבני (G4)</option>
         <option value="cliffs">Cliffs — פאנלים שטוחים רחבים (GU10)</option>
         <option value="rock">Rock — תיבת זכוכית (G9)</option>
+<option value="galaxy">Galaxy — תיבה ליניארית 67/90/120 (E26)</option>
       </select>
     </div>
 
@@ -618,6 +619,16 @@ const MODELS = {
   rock:{ name:"Rock", cw:10, cd:10, shape:"rect", top:"none", bulb:"G9 · 3000K", faceLock:true,   // PROVISIONAL size 10×10×24 (from photos) — replace with real dims
     defaultSize:"one", counts:{one:7},
     sizes:[{key:"one",name:"Standard",h:24,tag:null}] },
+  galaxy:{ name:"Galaxy", cw:90, cd:10, shape:"rect", top:"none", bulb:"LED E26 · 3000K", cliffsPreset:true,
+    // linear glass box, 22 cm high, hung on TWO cables; lengths 67/90/120 cm, depth 7 or 10 cm (67 only in 10). Canopy = slim linear plate on the body footprint (PROVISIONAL)
+    defaultSize:"g90_10",
+    sizes:[
+      {key:"g67_10", name:"Galaxy 67 · 10",  h:22, w:67,  cd:10, tag:null, base:{shape:"rect",W:67, L:10}, count:1, lamps:"3 × LED E26 · 4500 lm"},
+      {key:"g90_7",  name:"Galaxy 90 · 7",   h:22, w:90,  cd:7,  tag:null, base:{shape:"rect",W:90, L:7},  count:1, lamps:"4 × LED E26 · 6000 lm, or LED strip · 7500 lm"},
+      {key:"g90_10", name:"Galaxy 90 · 10",  h:22, w:90,  cd:10, tag:null, base:{shape:"rect",W:90, L:10}, count:1, lamps:"4 × LED E26 · 6000 lm, or LED strip · 7500 lm"},
+      {key:"g120_7", name:"Galaxy 120 · 7",  h:22, w:120, cd:7,  tag:null, base:{shape:"rect",W:120,L:7},  count:1, lamps:"5 × LED E26 · 7500 lm, or LED strip · 10,000 lm"},
+      {key:"g120_10",name:"Galaxy 120 · 10", h:22, w:120, cd:10, tag:null, base:{shape:"rect",W:120,L:10}, count:1, lamps:"5 × LED E26 · 7500 lm, or LED strip · 10,000 lm"}
+    ] },
   cliffs:{ name:"Cliffs", cw:26, cd:1.5, shape:"rect", top:"knob", bulb:"GU10 7W · 570lm · 3000K · Dimmable", cliffsPreset:true,
     defaultSize:"medium",
     sizes:[
@@ -762,6 +773,15 @@ function attachPoint(x,z){
   return new THREE.Vector3(x, y, z);
 }
 function updateCable(unit){
+  if(unit.userData.cables){   // multi-cable fixture (Galaxy): offsets along the fixture's own long axis
+    const fx=unit.children[0], yaw=fx?fx.rotation.y:0;
+    unit.userData.cables.forEach(cb=>{
+      const bottom=unit.position.clone().add(new THREE.Vector3(Math.cos(yaw)*cb.off,0,-Math.sin(yaw)*cb.off));
+      const top=attachPoint(bottom.x,bottom.z), dir=new THREE.Vector3().subVectors(top,bottom), len=dir.length()||0.001;
+      cb.mesh.scale.set(1,len,1); cb.mesh.position.copy(bottom).addScaledVector(dir,0.5); cb.mesh.quaternion.setFromUnitVectors(_up,dir.clone().normalize());
+    });
+    return;
+  }
   const c=unit.userData.cable; if(!c)return;
   const bottom=unit.position.clone();               // pendant top
   const top=attachPoint(unit.position.x,unit.position.z);
@@ -961,11 +981,11 @@ function buildFixture(height, glowColor, glowInt, glassHex, wOverride, bivVarian
     const body=new THREE.Mesh(crossGeom(SH,CW,CD,height,0),bmat);
     body.position.y=-height/2; body.userData.export=true;
     g.add(body);
-    if(state.model==="gleams" || (state.model==="mix" && TOP==="none")){
+    if(state.model==="gleams" || (state.model==="mix" && TOP==="none") || state.model==="galaxy"){
       // Gleams (small): export the real construction instead of a solid block — hollow tile of 3 mm glass:
       // two wide plates + two narrow sides recessed between them, metal screw heads near the top (front + side). Screen look unchanged.
       body.userData.export=false;
-      const wideZ = CD>=CW, Wd=Math.max(CW,CD), Nd=Math.min(CW,CD), t=0.3, inset=0.25, H=height;
+      const isGal=state.model==="galaxy", wideZ = CD>=CW, Wd=Math.max(CW,CD), Nd=Math.min(CW,CD), t=isGal?0.6:0.3, inset=isGal?0:0.25, H=height;
       const inv=new THREE.MeshBasicMaterial();
       const box=(w,h,d,x,y,z,mat)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||inv); m.position.set(x,y,z);
         if(!mat) m.visible=false; m.userData.export=true; g.add(m); return m; };
@@ -977,8 +997,8 @@ function buildFixture(height, glowColor, glowInt, glassHex, wOverride, bivVarian
       const sr=0.22, sl=0.25, sy=-Math.min(1.2,H*0.1);
       const scr=(x,z,axisZ)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(sr,sr,sl,12),inv); m.visible=false;
         if(axisZ) m.rotation.x=Math.PI/2; else m.rotation.z=Math.PI/2; m.position.set(x,sy,z); m.userData.export=true; g.add(m); };
-      { const [x,z]=P(Nd/2+sl/2,0); scr(x,z,!wideZ); }                          // screw on the wide face
-      { const [x,z]=P(0,Wd/2-inset+sl/2); scr(x,z,wideZ); }                     // screw on the narrow side
+      if(!isGal){ const [x,z]=P(Nd/2+sl/2,0); scr(x,z,!wideZ); }                          // screw on the wide face
+      if(!isGal){ const [x,z]=P(0,Wd/2-inset+sl/2); scr(x,z,wideZ); }                     // screw on the narrow side
     }
   }
 
@@ -1421,6 +1441,7 @@ function rebuild(){
     const f=buildFixture(h,glowColor,state.glow,baseHex,wArr[i],bivV,cdArr[i],fWide,fNarrow,topArr[i]);
     unit.userData.w=wArr[i]; unit.userData.cd=cdArr[i]; unit.userData.top=topArr[i]; unit.userData.glass=baseHex; unit.userData.glassN=(fNarrow&&fNarrow!==fWide)?fNarrow:null; unit.userData.glassW=fWide; unit.userData.bivV=bivV;
     if(state.model==="cliffs"){ if((((i*1103515245+12345)>>>15)%5)<2) f.rotation.y=Math.PI/2; }  // Cliffs: rotate ~40% of panels 90° so they face different directions (not all parallel)
+    else if(state.model==="galaxy"){ f.rotation.y = ((state.canopyW||0)>=(state.canopyL||0)) ? 0 : Math.PI/2; }   // Galaxy: long side along the base
     else if(state.model==="gleams"){
       // wide FRONT face always toward the viewer, only gently tilted (never edge-on)
       const _cw=wArr[i], _cd=(cdArr[i]!=null?cdArr[i]:wArr[i]);
@@ -1488,6 +1509,11 @@ function rebuild(){
   cableMat.color.set(state.finishHex).lerp(new THREE.Color(0xb4b4b4),0.55); cableMat.metalness=0.35; cableMat.roughness=0.6;  // thin, light steel wire (not a heavy dark rod)
   // cables emanate FROM the ceiling plate down to each pendant top
   units.forEach(u=>{
+    if(state.model==="galaxy"){   // Galaxy hangs on TWO cables near its ends
+      const half=Math.max(5,(u.userData.w||state.cw)/2-8);
+      u.userData.cables=[-half,half].map(off=>{ const m=new THREE.Mesh(cableGeo,cableMat); fixtures.add(m); return {mesh:m,off}; });
+      u.userData.cable=u.userData.cables[0].mesh; updateCable(u); return;
+    }
     const cable=new THREE.Mesh(cableGeo,cableMat);
     fixtures.add(cable); u.userData.cable=cable; updateCable(u);
   });
@@ -2513,7 +2539,7 @@ function buildSizeButtons(){
     const dimLabel = s.base ? (s.base.shape==="circle" ? ("⌀"+fmt(s.base.D)) : (fmt(s.base.W)+" אורך")) : fmt(s.h);
     b.innerHTML=`${s.tag?`<span class="tag">${s.tag} זכ׳</span>`:""}<div class="n">${s.name}</div><div class="d">${dimLabel}</div>`;
     b.onclick=()=>{
-      if(state.model==="cliffs" && typeof applyCliffsSize==="function"){ applyCliffsSize(s.key); return; }  // fixed Cliffs config
+      if((state.model==="cliffs"||state.model==="galaxy") && typeof applyCliffsSize==="function"){ applyCliffsSize(s.key); return; }  // fixed Cliffs config
       state.size=s.key;state.customH=null;document.getElementById("customH").value="";
       [...sizesEl.children].forEach(c=>c.classList.toggle("active",c.dataset.k===s.key));framedOnce=false;rebuild();};
     sizesEl.appendChild(b);
@@ -2583,7 +2609,7 @@ function applyModel(key){
 }
 // Cliffs = fixed product configs: choosing a size loads its exact base, panel count, price & weight
 function applyCliffsSize(key){
-  const m=MODELS.cliffs, sz=(m.sizes.find(s=>s.key===key)||m.sizes[0]);
+  const m=(MODELS[state.model]&&MODELS[state.model].cliffsPreset)?MODELS[state.model]:MODELS.cliffs, sz=(m.sizes.find(s=>s.key===key)||m.sizes[0]);
   state.size=sz.key; state.customH=null;
   state.canopyAuto=false;
   if(sz.base.shape==="circle"){ state.canopy="circle"; state.canopyW=sz.base.D; state.canopyL=sz.base.D; }
