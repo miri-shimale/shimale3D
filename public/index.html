@@ -985,7 +985,7 @@ function buildFixture(height, glowColor, glowInt, glassHex, wOverride, bivVarian
       // Gleams (small): export the real construction instead of a solid block — hollow tile of 3 mm glass:
       // two wide plates + two narrow sides recessed between them, metal screw heads near the top (front + side). Screen look unchanged.
       body.userData.export=false;
-      const isGal=state.model==="galaxy", wideZ = CD>=CW, Wd=Math.max(CW,CD), Nd=Math.min(CW,CD), t=isGal?0.6:0.3, inset=isGal?0:0.25, H=height;
+      const isGal=state.model==="galaxy", wideZ = CD>=CW, Wd=Math.max(CW,CD), Nd=Math.min(CW,CD), t=isGal?0.1:0.3, inset=isGal?0:0.25, H=height;
       const inv=new THREE.MeshBasicMaterial();
       const box=(w,h,d,x,y,z,mat)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||inv); m.position.set(x,y,z);
         if(!mat) m.visible=false; m.userData.export=true; g.add(m); return m; };
