@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 263 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 264 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -4256,7 +4256,7 @@ function openProductSheet(){
     ["Canopy",canopyTxt],["Canopy finish",`${state.finishName} shown · 20 finish options, see Finish Guide`],
     ...(info&&info.pendant===null?[]:[["Pendant",info?info.pendant:"—"]]),...(info&&info.glass?[["Glass colours",info.glass]]:[]),["Materials",info?info.materials:"Handcrafted glass · metal canopy and fittings"],
     ["Lamping",lamp],["Dimming",PSHEET_COMMON.dimming],
-    ["Overall height",`${IN(OAH)}" (${MM(OAH)} mm) ceiling to lowest pendant · drops adjustable on site`],["Cable",PSHEET_COMMON.cable],
+    ["Overall height",`${IN(OAH)}" (${MM(OAH)} mm) ceiling to lowest pendant · made to order up to 35 ft (10.7 m) · drops adjustable on site`],["Cable",PSHEET_COMMON.cable],
     ["Voltage",PSHEET_COMMON.voltage],["Environment",PSHEET_COMMON.env],...((info&&info.extra)||[]),...(wTxt?[["Weight",wTxt]]:[])];
   const tbl=rows.map(([k,v])=>`<div class="r"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join("");
   let hero=info&&PSHEET_ASSETS[info.hero];
