@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 268 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 269 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -3990,7 +3990,7 @@ const PRODUCT_INFO={
   "glass": "33 stained glass colours · unlimited colour combinations",
   "pendAR": 1.36
  },
- "gleams": {
+ "gleams":  {"unitBox":[125, 45, 20],
   "title": "GLEAMS",
   "sku": "Gleams · SML-1503",
   "pend": "gleams_pend",
@@ -4004,7 +4004,7 @@ const PRODUCT_INFO={
   "glass": "33 colour options · each piece one colour",
   "pendAR": 0.57
  },
- "gleamsMedium": {
+ "gleamsMedium":  {"unitBox":[220, 90, 60],
   "title": "LARGE GLEAMS",
   "sku": "Large Gleams · SML-1509",
   "pend": "lgleams_pend",
@@ -4293,8 +4293,29 @@ function openProductSheet(){
   const caption=(info&&info.caption)||"this configuration, rendered in the configurator";
   const hasPhoto=!!(info&&info.hero&&PSHEET_ASSETS[info.hero]);
   const intro=!info?"":(N===1?info.intro.replace(/\{Nw\} ((?:\w+ )?)(\w+?)s (are|\w+)/,(m,adj,n,v)=>"a single "+adj+n+" "+(v==="are"?"is":v+"s")):info.intro.replace("{Nw}",_psWords(N)));
+  // v269: vector unit drawing (front + side, real dimension lines) for box-shaped units
+  let unitVec=false;
+  if(info&&info.unitBox&&!widePend){ const [UH,UW,UD]=info.unitBox.map(v=>v/10);   // cm
+    const cab=0.25*UH, gap=0.9*UW;
+    let rx0=Math.round(Math.max(_sideR||0, sx0+40)+26), top=Math.round(tall?py0-6:py0+4), bot=Math.round(specY-26), rx1=766;
+    let u=Math.min((rx1-rx0-58)/(UW+gap+UD), (bot-top)/(UH+cab));
+    let lblY=tall?py0-30:py0-10;
+    if(tall&&UW*u<28){ const t2=Math.round(PY(sMax)+58), u2=Math.min((sx0-16-plx-58)/(UW+gap+UD),(bot-t2)/(UH+cab));   // no room right of SIDE → under the plan
+      if(u2>u){ u=u2; rx0=plx; top=t2; lblY=t2-12; } }
+    if(u>0){ unitVec=true;
+      const fx=rx0, fy=top+cab*u, fw=UW*u, fh=UH*u, sx=fx+fw+gap*u, sw=UD*u, t=Math.max(1.2,0.03*UW*u);
+      g+=`<text x="${rx0}" y="${lblY}" class="lb">UNIT · FRONT / SIDE</text>`;
+      g+=`<line x1="${fx+fw/2}" y1="${top}" x2="${fx+fw/2}" y2="${fy}" class="dm"/><line x1="${sx+sw/2}" y1="${top}" x2="${sx+sw/2}" y2="${fy}" class="dm"/>`;
+      g+=`<rect x="${fx}" y="${fy}" width="${fw}" height="${fh}" class="cp"/><rect x="${fx+t}" y="${fy+t}" width="${fw-2*t}" height="${fh-2*t}" fill="none" stroke="#999" stroke-width=".35"/>`;
+      g+=`<circle cx="${fx+fw/2}" cy="${fy+0.1*fh}" r="${Math.max(1.4,0.05*fw)}" class="hl"/>`;
+      g+=`<rect x="${sx}" y="${fy}" width="${sw}" height="${fh}" class="cp"/><line x1="${sx+t}" y1="${fy}" x2="${sx+t}" y2="${fy+fh}" stroke="#999" stroke-width=".35"/><line x1="${sx+sw-t}" y1="${fy}" x2="${sx+sw-t}" y2="${fy+fh}" stroke="#999" stroke-width=".35"/>`;
+      g+=`<line x1="${fx+fw}" y1="${fy}" x2="${sx+sw+12}" y2="${fy}" class="ex"/><line x1="${fx+fw}" y1="${fy+fh}" x2="${sx+sw+12}" y2="${fy+fh}" class="ex"/>`;
+      g+=dimV(sx+sw+12,fy,fy+fh,UH);
+      const dB=(a,b,y,cm)=>`<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" class="dm"/><line x1="${a}" y1="${y-3}" x2="${a}" y2="${y+3}" class="dm"/><line x1="${b}" y1="${y-3}" x2="${b}" y2="${y+3}" class="dm"/><text x="${(a+b)/2}" y="${y+10}" class="dt" text-anchor="middle">${MM(cm)} mm</text><text x="${(a+b)/2}" y="${y+18}" class="dt" text-anchor="middle">${IN(cm)}"</text>`;
+      g+=dB(fx,fx+fw,fy+fh+7,UW)+dB(sx,sx+sw,fy+fh+7,UD);
+    } }
   const pTop=Math.round(tall?py0-14:py0), pMaxH=Math.round(specY-pTop-14);
-  const pend=info&&PSHEET_ASSETS[info.pend]?(widePend?`<img class="pend" src="${PSHEET_ASSETS[info.pend]}" style="top:${pTop}px;left:${tall?sx0:636}px;width:${tall?766-sx0:130}px;max-height:${pMaxH}px;object-fit:contain;object-position:left top">`:((()=>{ const pL=Math.min(712,_sideR||712); return `<img class="pend" src="${PSHEET_ASSETS[info.pend]}" style="top:${Math.round(py0-22)}px;left:${pL}px;width:${766-pL}px;max-height:${Math.round(specY-py0+14)}px;object-fit:contain;object-position:left top">`; })())):"";
+  const pend=(!unitVec&&info&&PSHEET_ASSETS[info.pend])?(widePend?`<img class="pend" src="${PSHEET_ASSETS[info.pend]}" style="top:${pTop}px;left:${tall?sx0:636}px;width:${tall?766-sx0:130}px;max-height:${pMaxH}px;object-fit:contain;object-position:left top">`:((()=>{ const pL=Math.min(712,_sideR||712); return `<img class="pend" src="${PSHEET_ASSETS[info.pend]}" style="top:${Math.round(py0-22)}px;left:${pL}px;width:${766-pL}px;max-height:${Math.round(specY-py0+14)}px;object-fit:contain;object-position:left top">`; })())):"";
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)} ${esc(sub)} — spec sheet</title>
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Text&family=Inter:wght@300;400&display=swap" rel="stylesheet">
 <style>@page{size:A4;margin:0} *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact} html,body{background:#888}
@@ -4328,6 +4349,12 @@ svg{position:absolute;left:0;top:0}
 ${intro?`<p class="intro">${esc(intro)}</p>`:""}
 <svg width="794" height="1123" viewBox="0 0 794 1123">${g}</svg>${pend}
 <div class="sp"><h2>TECHNICAL DATA</h2><div class="grid">${tbl}</div></div>
+<script>function _fitTbl(){ const sp=document.querySelector(".sp"), ft=document.querySelector(".ft"); if(!sp||!ft) return;
+  const steps=[[3,null],[2,null],[2,7.6],[1,7.2],[1,6.8]];
+  for(const [pd,fs] of steps){ if(sp.getBoundingClientRect().bottom<=ft.getBoundingClientRect().top-6) break;
+    document.querySelectorAll(".r").forEach(r=>{ r.style.padding=pd+"px 0"; if(fs) r.querySelectorAll(".k,.v").forEach(e=>e.style.fontSize=fs+"px"); }); }
+}
+document.addEventListener("DOMContentLoaded",_fitTbl); window.addEventListener("load",_fitTbl); if(document.fonts) document.fonts.ready.then(_fitTbl); window.addEventListener("beforeprint",_fitTbl);<\/script>
 <div class="ft"><div class="cu"><b>CUSTOM OPTIONS</b> &nbsp;${esc(PSHEET_COMMON.custom)}</div><div class="ce">${info&&info.noUL?"":`<img src="${PSHEET_ASSETS.cert}" style="height:24px">`}SHIMALEPELEG.COM</div></div>
 </div></body></html>`;
   const w=window.open("","_blank");
