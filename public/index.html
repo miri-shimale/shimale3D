@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 267 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 268 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -4240,7 +4240,7 @@ function openProductSheet(){
   g+=dimH(PX(hMin),PX(hMax),PY(sMax)+12,hs,false)+dimV(PX(hMax)+12,PY(sMin),PY(sMax),ss);
   // ---- side ----
   const specY=tall?Math.round(Math.max(Y(yBot)+30,PY(sMax)+44)):Math.round(PY(sMax)+44);
-  const sS=tall?Math.min(s,100/ss,(specY-py0-30)/OAH):Math.min(s*0.62, 110/ss, (specY-py0-16)/OAH), sx0=tall?(_wp?Math.round(PX(hMax)+52):Math.round(Math.min(600,PX(hMax)+60))):Math.min(636,Math.max(596,Math.round(PX(hMax)+70))), sy0=py0+2;
+  const sS=tall?Math.min(s,100/ss,(specY-py0-30)/OAH):Math.min(s*0.62, 110/ss, (specY-py0-16)/OAH), sx0=tall?(_wp?Math.round(PX(hMax)+52):Math.round(Math.min(560,PX(hMax)+60))):Math.min(636,Math.max(420,Math.round(PX(hMax)+60))), sy0=py0+2;
   const widePend=!!(info&&info.pend&&PSHEET_ASSETS[info.pend]&&info.pendAR>1.2);
   let _sideR=0;   // v267: right edge of the SIDE drawing → the unit drawing starts right after it (bigger, readable dims)
   if(!widePend){ const kS=Math.min(sS*4,3000/ss), Sd=_psElev(G,d,h,sMin,sMax,yTop,yBot,kS); _sideR=Math.round(sx0+(Sd.w-Sd.pad)*sS+12);
@@ -4294,7 +4294,7 @@ function openProductSheet(){
   const hasPhoto=!!(info&&info.hero&&PSHEET_ASSETS[info.hero]);
   const intro=!info?"":(N===1?info.intro.replace(/\{Nw\} ((?:\w+ )?)(\w+?)s (are|\w+)/,(m,adj,n,v)=>"a single "+adj+n+" "+(v==="are"?"is":v+"s")):info.intro.replace("{Nw}",_psWords(N)));
   const pTop=Math.round(tall?py0-14:py0), pMaxH=Math.round(specY-pTop-14);
-  const pend=info&&PSHEET_ASSETS[info.pend]?(widePend?`<img class="pend" src="${PSHEET_ASSETS[info.pend]}" style="top:${pTop}px;left:${tall?sx0:636}px;width:${tall?766-sx0:130}px;max-height:${pMaxH}px;object-fit:contain;object-position:left top">`:(tall?`<img class="pend" src="${PSHEET_ASSETS[info.pend]}" style="top:${Math.round(py0-4)}px;max-height:${Math.round(specY-py0)}px;object-fit:contain">`:(()=>{ const pL=Math.min(712,_sideR||712); return `<img class="pend" src="${PSHEET_ASSETS[info.pend]}" style="top:${Math.round(py0-22)}px;left:${pL}px;width:${766-pL}px;max-height:${Math.round(specY-py0+14)}px;object-fit:contain;object-position:left top">`; })())):"";
+  const pend=info&&PSHEET_ASSETS[info.pend]?(widePend?`<img class="pend" src="${PSHEET_ASSETS[info.pend]}" style="top:${pTop}px;left:${tall?sx0:636}px;width:${tall?766-sx0:130}px;max-height:${pMaxH}px;object-fit:contain;object-position:left top">`:((()=>{ const pL=Math.min(712,_sideR||712); return `<img class="pend" src="${PSHEET_ASSETS[info.pend]}" style="top:${Math.round(py0-22)}px;left:${pL}px;width:${766-pL}px;max-height:${Math.round(specY-py0+14)}px;object-fit:contain;object-position:left top">`; })())):"";
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)} ${esc(sub)} — spec sheet</title>
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Text&family=Inter:wght@300;400&display=swap" rel="stylesheet">
 <style>@page{size:A4;margin:0} *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact} html,body{background:#888}
