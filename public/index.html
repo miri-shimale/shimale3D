@@ -104,7 +104,7 @@
     <div id="brand">
       <h1>Sun<b>beam</b></h1>
       <span>BY SHIMAL'E PELEG · מחולל תלת-מימד</span>
-      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 273 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
+      <span style="display:block;color:var(--accent);font-size:10px;margin-top:3px;">גרסה 274 · גיבוי אוטומטי לקובץ בכל שמירה (מופעל אוטומטית בקובץ מקומי) — כדי לא לאבד עיצובים</span>
     </div>
 
     <details class="psec" data-sec="files" open>
@@ -989,7 +989,7 @@ function buildFixture(height, glowColor, glowInt, glassHex, wOverride, bivVarian
     g.add(cube);
   }else if(state.model==="moon"){
     // Moon: open glass box — two wide (30) plates with the narrow (28) sides between them, open top & bottom, two screw heads per face
-    const hx=glassHex||state.glassHex, t=0.3;      // glass thickness PROVISIONAL
+    const hx=glassHex||state.glassHex, t=0.2;      // 2 mm glass (confirmed by Miri)
     const mat=side=>{ const p=moonTex(hx,side)||moonFallback(hx);
       return new THREE.MeshStandardMaterial({color:0x000000, emissive:0xffffff, emissiveMap:p, emissiveIntensity:1, roughness:0.35, metalness:0}); };   // the photo as-is, already lit
     const mW=mat(0), mN=mat(1);
